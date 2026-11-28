@@ -79,36 +79,66 @@ class AppMonitorService : Service() {
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_RECONNECT) {
-            scope.launch { reconnectFromShortcut() }
+            // The helper is a manual action and must work even when automation is paused.
+            scope.launch {
+                val settings = container.settingsRepository.settings.first()
+                reconnectFromShortcut(settings)
+                if (settings.automationEnabled) {
+                    startMonitoring()
+                } else {
+                    delay(2_000L)
+                    stopSelf()
+                }
+            }
+            return START_NOT_STICKY
         }
         startMonitoring()
         return START_STICKY
     }
 
-    /** Called by the separate launcher shortcut after the head unit wakes up. */
-    private suspend fun reconnectFromShortcut() {
-        val settings = container.settingsRepository.settings.first()
-        if (!settings.automationEnabled) {
-            updateNotification("Автоматизацію вимкнено")
-            return
-        }
+    /**
+     * The companion icon always means "restart VPN":
+     * - if inactive, send the HAPP toggle once to connect;
+     * - if active, toggle off, wait for HAPP to stop, then toggle on again.
+     */
+    private suspend fun reconnectFromShortcut(settings: AutomationSettings) {
         val vpnPackage = settings.vpnPackage
         if (vpnPackage == null) {
-            updateNotification("Спочатку виберіть VPN-застосунок")
+            updateNotification("Спочатку виберіть VPN-застосунок у AutoVPN")
             return
         }
-        // Tapping the helper explicitly starts a new VPN session.
-        sessionArmed = true
-        if (vpnState.isActive) {
-            updateNotification("VPN уже підключено")
-            return
-        }
+
+        if (settings.automationEnabled) sessionArmed = true
+
+        // Reserve the normal monitor cooldown for the whole forced restart so its
+        // polling loop cannot race with the two inverse HAPP toggle broadcasts.
         val now = SystemClock.elapsedRealtime()
-        if (now >= cooldownUntil) {
-            sendToggle(vpnPackage, settings.toggleAction, now)
-            ownsVpn = true
-            updateNotification("Надіслано команду підключення VPN")
+        val allowed = synchronized(this) {
+            if (now < cooldownUntil) {
+                false
+            } else {
+                cooldownUntil = now + TOGGLE_COOLDOWN_MS
+                true
+            }
         }
+        if (!allowed) {
+            updateNotification("VPN уже перемикається, зачекайте кілька секунд")
+            return
+        }
+
+        if (vpnState.isActive) {
+            updateNotification("Перезапускаю VPN: вимикаю…")
+            container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
+            delay(FORCE_RESTART_OFF_DELAY_MS)
+            updateNotification("Перезапускаю VPN: підключаю…")
+            container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
+        } else {
+            updateNotification("VPN неактивний: підключаю…")
+            container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
+        }
+
+        ownsVpn = true
+        updateNotification("Команду перезапуску VPN надіслано")
     }
 
     private fun startMonitoring() {
@@ -256,6 +286,7 @@ class AppMonitorService : Service() {
         private const val CHANNEL_ID = "vpn_automation"
         private const val POLL_INTERVAL_MS = 1_500L
         private const val TOGGLE_COOLDOWN_MS = 8_000L
+        private const val FORCE_RESTART_OFF_DELAY_MS = 1_500L
         private const val RESTART_DELAY_MS = 2_000L
         private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         private const val SESSION_PREFS = "autovpn_session"
