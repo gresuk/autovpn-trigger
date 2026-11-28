@@ -22,7 +22,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,18 +29,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import pw.x4.autovpn.AutoVpnApp
 import pw.x4.autovpn.ui.main.MainViewModel
 import pw.x4.autovpn.service.AppMonitorService
 import androidx.core.content.ContextCompat
 import pw.x4.autovpn.util.VpnStateChecker
 
-/** Простая панель отладки: реальное состояние VPN + ручной тест broadcast-тумблера. */
+/** Діагностика стану VPN та ручний безпечний перезапуск HAPP. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DebugScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
-    val container = remember { (context.applicationContext as AutoVpnApp).container }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var vpnActive by remember { mutableStateOf(VpnStateChecker.isVpnActive(context)) }
 
