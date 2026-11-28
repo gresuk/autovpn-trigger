@@ -1,7 +1,6 @@
 package pw.x4.autovpn.trigger
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -27,16 +26,16 @@ class MainActivity : Activity() {
         }
 
         val command = Intent(ACTION_RECONNECT).apply {
-            component = ComponentName(MAIN_PACKAGE, RECEIVER_CLASS)
+            setClassName(MAIN_PACKAGE, RECONNECT_ACTIVITY)
         }
-        sendBroadcast(command)
+        startActivity(command)
         Toast.makeText(this, "Команду відновлення VPN надіслано", Toast.LENGTH_SHORT).show()
         finish()
     }
 
     private companion object {
         const val MAIN_PACKAGE = "pw.x4.autovpn"
-        const val RECEIVER_CLASS = "pw.x4.autovpn.service.ReconnectReceiver"
+        const val RECONNECT_ACTIVITY = "pw.x4.autovpn.service.ReconnectActivity"
         const val ACTION_RECONNECT = "pw.x4.autovpn.action.RECONNECT"
     }
 }
