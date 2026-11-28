@@ -1,5 +1,10 @@
 name: Android CI
 
+# Keep only the newest build for each branch/tag.
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ main, master ]
