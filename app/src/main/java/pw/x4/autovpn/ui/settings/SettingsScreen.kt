@@ -37,10 +37,10 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenDebug: () -> Unit, modifier: 
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SectionTitle("Обновления")
+        SectionTitle("Оновлення")
         SwitchRow(
-            title = "Автообновление",
-            subtitle = "Проверять новые версии при запуске",
+            title = "Автооновлення",
+            subtitle = "Перевіряти нові версії під час запуску",
             checked = state.settings.autoUpdateEnabled,
             onCheckedChange = viewModel::setAutoUpdateEnabled,
         )
@@ -48,24 +48,24 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenDebug: () -> Unit, modifier: 
             onClick = viewModel::checkForUpdate,
             enabled = updateState !is UpdateState.Checking,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Проверить наличие обновлений") }
+        ) { Text("Перевірити наявність оновлень") }
         UpdateStatus(updateState, onInstall = viewModel::installUpdate)
 
         HorizontalDivider()
 
-        SectionTitle("Поведение")
+        SectionTitle("Поведінка")
         SwitchRow(
-            title = "Уважать ручной VPN",
-            subtitle = "Не выключать VPN, включённый вручную в Happ — он будет работать и вне правил",
+            title = "Враховувати ручне VPN-з’єднання",
+            subtitle = "Не вимикати VPN, який вручну запущено в HAPP — він працюватиме й поза правилами",
             checked = state.settings.respectManualVpn,
             onCheckedChange = viewModel::setRespectManualVpn,
         )
 
         HorizontalDivider()
 
-        SectionTitle("Отладка")
+        SectionTitle("Діагностика")
         OutlinedButton(onClick = onOpenDebug, modifier = Modifier.fillMaxWidth()) {
-            Text("Открыть Debug")
+            Text("Відкрити діагностику")
         }
 
         Text(
@@ -79,16 +79,16 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenDebug: () -> Unit, modifier: 
 @Composable
 private fun UpdateStatus(state: UpdateState, onInstall: (UpdateInfo) -> Unit) {
     when (state) {
-        is UpdateState.Checking -> StatusText("Проверяю…")
-        is UpdateState.UpToDate -> StatusText("Установлена последняя версия")
-        is UpdateState.Installing -> StatusText("Скачиваю обновление…")
-        is UpdateState.Error -> StatusText("Ошибка: ${state.message}")
+        is UpdateState.Checking -> StatusText("Перевіряю…")
+        is UpdateState.UpToDate -> StatusText("Встановлено останню версію")
+        is UpdateState.Installing -> StatusText("Завантажую оновлення…")
+        is UpdateState.Error -> StatusText("Помилка: ${state.message}")
         is UpdateState.Available -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusText("Доступна версия ${state.info.versionName}")
+            StatusText("Доступна версія ${state.info.versionName}")
             Button(
                 onClick = { onInstall(state.info) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Обновить") }
+            ) { Text("Оновити") }
         }
         UpdateState.Idle -> Unit
     }
