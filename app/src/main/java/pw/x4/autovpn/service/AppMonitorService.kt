@@ -52,7 +52,7 @@ class AppMonitorService : Service() {
             getSharedPreferences(SESSION_PREFS, MODE_PRIVATE)
                 .edit().putBoolean(SESSION_ARMED_KEY, value).apply()
         }
-    private var cooldownUntil = 0L
+    private var cooldownUntil = 0L\n    private var monitoringStarted = false
     private var statusText = "Стежу за застосунками"
 
     override fun onBind(intent: Intent?): IBinder? = null
