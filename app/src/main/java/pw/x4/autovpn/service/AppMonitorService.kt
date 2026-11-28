@@ -77,8 +77,37 @@ class AppMonitorService : Service() {
             }
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_RECONNECT) {
+            scope.launch { reconnectFromShortcut() }
+        }
         startMonitoring()
         return START_STICKY
+    }
+
+    /** Called by the separate launcher shortcut after the head unit wakes up. */
+    private suspend fun reconnectFromShortcut() {
+        val settings = container.settingsRepository.settings.first()
+        if (!settings.automationEnabled) {
+            updateNotification("Автоматизацію вимкнено")
+            return
+        }
+        val vpnPackage = settings.vpnPackage
+        if (vpnPackage == null) {
+            updateNotification("Спочатку виберіть VPN-застосунок")
+            return
+        }
+        // Tapping the helper explicitly starts a new VPN session.
+        sessionArmed = true
+        if (vpnState.isActive) {
+            updateNotification("VPN уже підключено")
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (now >= cooldownUntil) {
+            sendToggle(vpnPackage, settings.toggleAction, now)
+            ownsVpn = true
+            updateNotification("Надіслано команду підключення VPN")
+        }
     }
 
     private fun startMonitoring() {
@@ -220,7 +249,7 @@ class AppMonitorService : Service() {
         private const val SESSION_ARMED_KEY = "session_armed"
         private const val REQ_STOP = 2
         private const val REQ_RESTART = 3
-        const val ACTION_STOP = "pw.x4.autovpn.action.STOP"
+        const val ACTION_STOP = "pw.x4.autovpn.action.STOP"\n        const val ACTION_RECONNECT = "pw.x4.autovpn.action.RECONNECT"
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(
