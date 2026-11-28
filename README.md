@@ -64,3 +64,5 @@ GitHub Actions:
 - тег `vX.Y.Z` → подписанный релиз с APK.
 
 Новая версия: поднять `versionName` в [`app/build.gradle.kts`](app/build.gradle.kts) и поставить тег `vX.Y.Z`.
+
+<!-- CI trigger -->
