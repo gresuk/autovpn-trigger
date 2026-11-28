@@ -13,7 +13,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        val verName = "1.0.0"
+        val verName = "1.1.0"
         applicationId = "pw.x4.autovpn"
         minSdk = 26          // Android 8.0 — UsageStatsManager и adaptive-иконки доступны
         targetSdk = 35       // Android 15
