@@ -7,10 +7,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import java.util.Collections
 
-/**
- * Событийное отслеживание VPN: подписка на сети с TRANSPORT_VPN. Точнее и дешевле
- * периодического опроса — состояние обновляется в момент появления/исчезновения тоннеля.
- */
+/** Tracks VPN transport networks and can synchronously refresh the current state. */
 class VpnStateMonitor(context: Context) {
 
     private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
@@ -33,14 +30,30 @@ class VpnStateMonitor(context: Context) {
     }
 
     fun start() {
-        // ВАЖНО: по умолчанию NetworkRequest несёт NET_CAPABILITY_NOT_VPN — его надо
-        // снять, иначе VPN-сети как раз отфильтруются. registerNetworkCallback также
-        // отдаёт onAvailable для уже поднятых подходящих сетей — начальное состояние ок.
         val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
         runCatching { connectivityManager?.registerNetworkCallback(request, callback) }
+        refresh()
+    }
+
+    /** Avoids a stale false state if a wake event arrives before callback replay. */
+    fun refresh(): Boolean {
+        val activeNetworks = runCatching {
+            connectivityManager?.allNetworks
+                ?.filter { network ->
+                    connectivityManager.getNetworkCapabilities(network)
+                        ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+                }
+                ?.toSet()
+                ?: emptySet()
+        }.getOrDefault(emptySet())
+
+        vpnNetworks.clear()
+        vpnNetworks.addAll(activeNetworks)
+        isActive = activeNetworks.isNotEmpty()
+        return isActive
     }
 
     fun stop() {
