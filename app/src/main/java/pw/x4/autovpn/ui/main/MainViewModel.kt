@@ -111,13 +111,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _updateState.value = runCatching { container.updateManager.checkForUpdate() }
             .fold(
                 onSuccess = { info -> if (info == null) UpdateState.UpToDate else UpdateState.Available(info) },
-                onFailure = { UpdateState.Error(it.message ?: "ошибка сети") },
+                onFailure = { UpdateState.Error(it.message ?: "помилка мережі") },
             )
     }
 
     fun installUpdate(info: UpdateInfo) = viewModelScope.launch {
         _updateState.value = UpdateState.Installing
         val ok = container.updateManager.downloadAndInstall(info)
-        if (!ok) _updateState.value = UpdateState.Error("не удалось скачать обновление")
+        if (!ok) _updateState.value = UpdateState.Error("не вдалося завантажити оновлення")
     }
 }
