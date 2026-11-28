@@ -53,7 +53,7 @@ class AppMonitorService : Service() {
                 .edit().putBoolean(SESSION_ARMED_KEY, value).apply()
         }
     private var cooldownUntil = 0L
-    private var statusText = "Слежу за приложениями"
+    private var statusText = "Стежу за застосунками"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -69,7 +69,7 @@ class AppMonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            // «Стоп» из уведомления — выключаем автоматизацию и гасим службу.
+            // «Зупинити» из уведомления — выключаем автоматизацию и гасим службу.
             scope.launch {
                 container.settingsRepository.setAutomationEnabled(false)
                 sessionArmed = false
@@ -132,7 +132,7 @@ class AppMonitorService : Service() {
     private suspend fun sendToggle(vpnPackage: String, toggleAction: String, now: Long) {
         container.broadcastVpnTrigger.sendToggle(vpnPackage, toggleAction)
         cooldownUntil = now + TOGGLE_COOLDOWN_MS
-        toast("VPN: переключаю")
+        toast("VPN: надсилаю команду")
     }
 
     /** Экраны, которые не должны влиять на состояние VPN. */
@@ -191,7 +191,7 @@ class AppMonitorService : Service() {
             .setSmallIcon(R.drawable.ic_notification)
             .setOngoing(true)
             .setContentIntent(openApp)
-            .addAction(0, "Стоп", stop)
+            .addAction(0, "Зупинити", stop)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
