@@ -8,7 +8,7 @@ import android.widget.Toast
 
 /**
  * A tiny launcher shortcut for head units without widgets.
- * It asks the main AutoVPN app to verify the tunnel and reconnect HAPP if needed.
+ * It asks the main AutoVPN app to force-restart HAPP or connect it if inactive.
  */
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,7 +29,7 @@ class MainActivity : Activity() {
             setClassName(MAIN_PACKAGE, RECONNECT_ACTIVITY)
         }
         startActivity(command)
-        Toast.makeText(this, "Команду відновлення VPN надіслано", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Команду перезапуску VPN надіслано", Toast.LENGTH_SHORT).show()
         finish()
     }
 
