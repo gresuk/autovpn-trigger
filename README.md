@@ -6,13 +6,12 @@
 
 Підтримує HAPP VPN активним, відновлює з'єднання після втрати та перезапускає тунель після пробудження пристрою.
 
-[**Завантажити v1.3.0**](https://github.com/gresuk/autovpn-trigger/releases/tag/v1.3.0) · [Повідомити про проблему](https://github.com/gresuk/autovpn-trigger/issues)
+[**Завантажити v1.3.0**](https://github.com/gresuk/autovpn-trigger/releases/tag/v1.3.0) · [Переглянути всі релізи](https://github.com/gresuk/autovpn-trigger/releases)
 
 ![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.1.0-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
 ![Version](https://img.shields.io/badge/version-1.3.0-0A9EDC)
-![License](https://img.shields.io/badge/license-not%20specified-lightgrey)
 
 </div>
 
