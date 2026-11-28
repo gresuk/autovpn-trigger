@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -19,12 +18,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,14 +46,10 @@ fun HomeScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Статус разрешений может смениться в системных Настройках — обновляем на возврате.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshPermissions() }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { viewModel.refreshPermissions() }
-    val usageAccessLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
     ) { viewModel.refreshPermissions() }
     val batteryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -64,66 +57,71 @@ fun HomeScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
 
     var showVpnPicker by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        MasterToggleRow(
-            enabled = state.settings.automationEnabled,
-            onToggle = viewModel::setAutomationEnabled,
-        )
-
-        if (!state.permissions.usageAccess) {
-            PermissionCard(
-                text = "Потрібен «Доступ до даних про використання», щоб визначати відкритий застосунок.",
-                actionLabel = "Відкрити налаштування",
-                onAction = { usageAccessLauncher.launch(PermissionUtils.usageAccessSettingsIntent()) },
+    Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Постійний VPN", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    if (state.settings.automationEnabled) "Watchdog працює у фоні" else "Watchdog вимкнений",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(
+                checked = state.settings.automationEnabled,
+                onCheckedChange = viewModel::setAutomationEnabled,
             )
         }
+
+        Text(
+            "AutoVPN підтримує HAPP активним, відновлює з’єднання після втрати та примусово перезапускає його після пробудження магнітоли.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        HorizontalDivider()
+
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("VPN-застосунок", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    state.vpnAppLabel ?: state.settings.vpnPackage ?: "Не вибрано",
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            OutlinedButton(onClick = { showVpnPicker = true }) { Text("Вибрати HAPP") }
+        }
+
         if (!state.permissions.notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             PermissionCard(
-                text = "Дозвольте сповіщення — інакше Android може зупинити фонову службу.",
+                text = "Дозвольте сповіщення, щоб бачити стан watchdog.",
                 actionLabel = "Дозволити",
                 onAction = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
             )
         }
+
         if (!state.permissions.batteryUnrestricted) {
             PermissionCard(
-                text = "Вимкніть оптимізацію батареї для застосунку, щоб система не зупиняла фонову службу.",
-                actionLabel = "Вимкнути",
+                text = "Дозвольте AutoVPN працювати без оптимізації батареї. Це важливо для відновлення після глибокого сну.",
+                actionLabel = "Дозволити",
                 onAction = {
                     batteryLauncher.launch(PermissionUtils.requestIgnoreBatteryOptimizationsIntent(context))
                 },
             )
         }
 
-        VpnServiceRow(
-            vpnLabel = state.vpnAppLabel ?: state.settings.vpnPackage,
-            onPick = { showVpnPicker = true },
-        )
-
         HorizontalDivider()
 
-        OutlinedTextField(
-            value = state.searchQuery,
-            onValueChange = viewModel::onSearchChange,
-            singleLine = true,
-            label = { Text("Пошук застосунків") },
-            modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp),
-        )
-
+        Text("Як це працює", style = MaterialTheme.typography.titleMedium)
+        Text("• Перевірка стану VPN кожні 15 секунд")
+        Text("• Автопідключення, якщо VPN зник")
+        Text("• Перезапуск HAPP після пробудження")
+        Text("• Жодного вимкнення VPN під час перемикання програм")
         Text(
-            "Виберіть застосунки, під час відкриття яких потрібно підключати VPN:",
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp),
+            "Для найкращої роботи закріпіть AutoVPN у фонових процесах магнітоли та вимкніть для нього обмеження енергозбереження.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(state.apps, key = { it.packageName }) { app ->
-                AppRow(
-                    app = app,
-                    checked = app.packageName in state.triggerPackages,
-                    onCheckedChange = { viewModel.toggleTrigger(app.packageName, it) },
-                )
-            }
-        }
     }
 
     if (showVpnPicker) {
@@ -139,30 +137,13 @@ fun HomeScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MasterToggleRow(enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Автоматизація", style = MaterialTheme.typography.titleMedium)
-            Text(
-                if (enabled) "Увімкнена — стежу за застосунками" else "Вимкнена",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        Switch(checked = enabled, onCheckedChange = onToggle)
-    }
-}
-
-@Composable
 private fun PermissionCard(text: String, actionLabel: String, onAction: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(16.dp, 4.dp),
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -170,41 +151,6 @@ private fun PermissionCard(text: String, actionLabel: String, onAction: () -> Un
             Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             Button(onClick = onAction) { Text(actionLabel) }
         }
-    }
-}
-
-@Composable
-private fun VpnServiceRow(vpnLabel: String?, onPick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text("VPN-служба", style = MaterialTheme.typography.titleMedium)
-            Text(
-                vpnLabel ?: "не вибрана",
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        OutlinedButton(onClick = onPick) { Text("Вибрати") }
-    }
-}
-
-@Composable
-private fun AppRow(app: AppInfo, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AppIcon(app.packageName, modifier = Modifier.size(40.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(app.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(app.packageName, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
