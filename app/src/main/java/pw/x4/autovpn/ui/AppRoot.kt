@@ -30,7 +30,7 @@ import pw.x4.autovpn.ui.settings.SettingsScreen
 @Composable
 fun AppRoot() {
     val viewModel: MainViewModel = viewModel()
-    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 = Главная, 1 = Настройки
+    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 = Головна, 1 = Налаштування
     var showDebug by remember { mutableStateOf(false) }
 
     // Debug — отдельный полноэкранный sub-screen со своим back.
@@ -40,20 +40,20 @@ fun AppRoot() {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(if (tab == 0) "AutoVPN" else "Настройки") }) },
+        topBar = { TopAppBar(title = { Text(if (tab == 0) "AutoVPN" else "Налаштування") }) },
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
                     selected = tab == 0,
                     onClick = { tab = 0 },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text("Главная") },
+                    label = { Text("Головна") },
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text("Настройки") },
+                    label = { Text("Налаштування") },
                 )
             }
         },
