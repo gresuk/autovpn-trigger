@@ -25,14 +25,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Bootstrap Gradle 8.11.1
-        run: |
-          set -e
-          curl -sLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
-          unzip -q /tmp/gradle.zip -d /tmp
-          /tmp/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
       - name: Build both APKs
-        run: ./gradlew :app:assembleDebug :trigger:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug :trigger:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: autovpn-debug-apks
@@ -67,14 +64,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Bootstrap Gradle 8.11.1
-        run: |
-          set -e
-          curl -sLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
-          unzip -q /tmp/gradle.zip -d /tmp
-          /tmp/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
       - name: Build installable APKs
-        run: ./gradlew :app:assembleDebug :trigger:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug :trigger:assembleDebug --stacktrace
       - name: Prepare release files
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk AutoVPN-${GITHUB_REF_NAME}.apk
