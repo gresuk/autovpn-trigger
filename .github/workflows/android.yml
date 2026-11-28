@@ -69,3 +69,29 @@ jobs:
             "VPN-Trigger-${GITHUB_REF_NAME}.apk" \
             --title "AutoVPN ${GITHUB_REF_NAME} — українська версія" \
             --notes "Український інтерфейс AutoVPN та окремий застосунок-компаньйон VPN Підключити для відновлення HAPP після пробудження магнітоли. Обидва APK зібрані як debug-збірки для ручного встановлення. Для оновлення з іншої debug-збірки може знадобитися видалити попередню версію."
+
+  publish_v1_1_0:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish AutoVPN v1.1.0' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: autovpn-debug-apks
+          path: release-assets
+      - name: Prepare release files
+        run: |
+          cp release-assets/app/build/outputs/apk/debug/app-debug.apk AutoVPN-v1.1.0.apk
+          cp release-assets/trigger/build/outputs/apk/debug/trigger-debug.apk VPN-Trigger-v1.1.0.apk
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.1.0 \
+            AutoVPN-v1.1.0.apk \
+            VPN-Trigger-v1.1.0.apk \
+            --target "${GITHUB_SHA}" \
+            --title "AutoVPN v1.1.0 — українська версія" \
+            --notes "Український інтерфейс AutoVPN та окремий застосунок-компаньйон VPN Підключити для відновлення HAPP після пробудження магнітоли. Обидва APK — debug-збірки для ручного встановлення. Якщо підпис відрізняється від попередньої версії, перед встановленням видаліть стару."
