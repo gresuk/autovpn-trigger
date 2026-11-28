@@ -1,5 +1,6 @@
 package pw.x4.autovpn.ui.debug
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pw.x4.autovpn.AutoVpnApp
 import pw.x4.autovpn.ui.main.MainViewModel
+import pw.x4.autovpn.service.AppMonitorService
+import androidx.core.content.ContextCompat
 import pw.x4.autovpn.util.VpnStateChecker
 
 /** Простая панель отладки: реальное состояние VPN + ручной тест broadcast-тумблера. */
@@ -63,7 +66,7 @@ fun DebugScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             InfoRow("VPN активний зараз", if (vpnActive) "ТАК" else "ні")
             InfoRow("VPN-пакет", state.settings.vpnPackage ?: "— не вибрано")
             InfoRow("Broadcast-экшен", state.settings.toggleAction)
-            InfoRow("Тригерів вибрано", state.triggerPackages.size.toString())
+            InfoRow("Режим", if (state.settings.automationEnabled) "Watchdog увімкнений" else "Watchdog вимкнений")
 
             Button(
                 onClick = {
@@ -71,12 +74,16 @@ fun DebugScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     if (pkg == null) {
                         Toast.makeText(context, "Спочатку виберіть VPN-застосунок", Toast.LENGTH_SHORT).show()
                     } else {
-                        container.broadcastVpnTrigger.sendToggle(pkg, state.settings.toggleAction)
-                        Toast.makeText(context, "Команду перемикання надіслано", Toast.LENGTH_SHORT).show()
+                        ContextCompat.startForegroundService(
+                            context,
+                            Intent(context, AppMonitorService::class.java)
+                                .setAction(AppMonitorService.ACTION_RECONNECT),
+                        )
+                        Toast.makeText(context, "Команду перезапуску надіслано", Toast.LENGTH_SHORT).show()
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Перевірити перемикач VPN") }
+            ) { Text("Перезапустити VPN") }
 
             OutlinedButton(
                 onClick = { vpnActive = VpnStateChecker.isVpnActive(context) },
