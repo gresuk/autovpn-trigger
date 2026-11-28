@@ -43,7 +43,9 @@ class AppMonitorService : Service() {
     private val container by lazy { (application as AutoVpnApp).container }
     private val vpnState by lazy { VpnStateMonitor(this) }
 
-    private var ownsVpn = false       // VPN включили МЫ (для режима «уважать ручной VPN»)
+    private var ownsVpn = false       // VPN включили МЫ
+    // Once a selected app starts a session, keep VPN enabled until automation is stopped.
+    private var sessionArmed = false
     private var cooldownUntil = 0L
     private var statusText = "Слежу за приложениями"
 
@@ -95,25 +97,25 @@ class AppMonitorService : Service() {
         val vpnOn = vpnState.isActive
         if (!vpnOn) ownsVpn = false
 
-        val action = AutomationDecider.decide(
-            isNeutral = isNeutral(current, vpnPackage),
-            isTrigger = container.triggerRepository.isTriggerApp(current),
-            vpnOn = vpnOn,
-            respectManualVpn = settings.respectManualVpn,
-            ownsVpn = ownsVpn,
-        )
+        // A selected app arms the session. Afterwards VPN stays on in every app.
+        // When Android drops the tunnel during sleep, this retries after wake.
+        if (container.triggerRepository.isTriggerApp(current)) {
+            sessionArmed = true
+        }
+
+        val action = when {
+            isNeutral(current, vpnPackage) -> VpnAction.NONE
+            sessionArmed && !vpnOn -> VpnAction.TURN_ON
+            else -> VpnAction.NONE
+        }
         when (action) {
             VpnAction.NONE -> Unit
             VpnAction.TURN_ON -> {
                 sendToggle(vpnPackage, settings.toggleAction, now)
                 ownsVpn = true
-                updateNotification("VPN включён")
+                updateNotification("VPN підключається")
             }
-            VpnAction.TURN_OFF -> {
-                sendToggle(vpnPackage, settings.toggleAction, now)
-                ownsVpn = false
-                updateNotification("VPN выключен")
-            }
+            VpnAction.TURN_OFF -> Unit // Session mode never turns VPN off automatically.
         }
     }
 
