@@ -15,7 +15,7 @@ android {
     defaultConfig {
         val verName = "1.2.0"
         applicationId = "pw.x4.autovpn"
-        minSdk = 26          // Android 8.0 — UsageStatsManager и adaptive-иконки доступны
+        minSdk = 26          // Android 8.0+
         targetSdk = 35       // Android 15
         versionName = verName
         // Монотонный versionCode из versionName: major*10000 + minor*100 + patch.
