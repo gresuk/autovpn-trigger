@@ -60,28 +60,28 @@ fun DebugScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            InfoRow("VPN активен сейчас", if (vpnActive) "ДА" else "нет")
-            InfoRow("VPN-пакет", state.settings.vpnPackage ?: "— не выбран")
+            InfoRow("VPN активний зараз", if (vpnActive) "ТАК" else "ні")
+            InfoRow("VPN-пакет", state.settings.vpnPackage ?: "— не вибрано")
             InfoRow("Broadcast-экшен", state.settings.toggleAction)
-            InfoRow("Триггеров выбрано", state.triggerPackages.size.toString())
+            InfoRow("Тригерів вибрано", state.triggerPackages.size.toString())
 
             Button(
                 onClick = {
                     val pkg = state.settings.vpnPackage
                     if (pkg == null) {
-                        Toast.makeText(context, "Сначала выбери VPN-приложение", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Спочатку виберіть VPN-застосунок", Toast.LENGTH_SHORT).show()
                     } else {
                         container.broadcastVpnTrigger.sendToggle(pkg, state.settings.toggleAction)
-                        Toast.makeText(context, "Тумблер отправлен", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Команду перемикання надіслано", Toast.LENGTH_SHORT).show()
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Тест тумблера VPN (отправить broadcast)") }
+            ) { Text("Перевірити перемикач VPN") }
 
             OutlinedButton(
                 onClick = { vpnActive = VpnStateChecker.isVpnActive(context) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Обновить состояние") }
+            ) { Text("Оновити стан") }
         }
     }
 }
