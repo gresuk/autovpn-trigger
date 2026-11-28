@@ -40,14 +40,17 @@ class VpnStateMonitor(context: Context) {
 
     /** Avoids a stale false state if a wake event arrives before callback replay. */
     fun refresh(): Boolean {
-        val activeNetworks = runCatching {
-            connectivityManager?.allNetworks
-                ?.filter { network ->
-                    connectivityManager.getNetworkCapabilities(network)
+        val manager = connectivityManager ?: run {
+            isActive = false
+            return false
+        }
+        val activeNetworks: Set<Network> = runCatching {
+            manager.allNetworks
+                .filter { network ->
+                    manager.getNetworkCapabilities(network)
                         ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
                 }
-                ?.toSet()
-                ?: emptySet()
+                .toSet()
         }.getOrDefault(emptySet())
 
         vpnNetworks.clear()
