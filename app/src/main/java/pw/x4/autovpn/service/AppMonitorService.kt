@@ -44,8 +44,14 @@ class AppMonitorService : Service() {
     private val vpnState by lazy { VpnStateMonitor(this) }
 
     private var ownsVpn = false       // VPN включили МЫ
-    // Once a selected app starts a session, keep VPN enabled until automation is stopped.
-    private var sessionArmed = false
+    // Persist the trip/session across Android process kills during head-unit sleep.
+    private var sessionArmed: Boolean
+        get() = getSharedPreferences(SESSION_PREFS, MODE_PRIVATE)
+            .getBoolean(SESSION_ARMED_KEY, false)
+        set(value) {
+            getSharedPreferences(SESSION_PREFS, MODE_PRIVATE)
+                .edit().putBoolean(SESSION_ARMED_KEY, value).apply()
+        }
     private var cooldownUntil = 0L
     private var statusText = "Слежу за приложениями"
 
