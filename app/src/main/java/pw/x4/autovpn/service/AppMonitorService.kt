@@ -157,14 +157,13 @@ class AppMonitorService : Service() {
 
         vpnState.refresh()
         val now = SystemClock.elapsedRealtime()
-        if (now < cooldownUntil) return
+        if (!reserveCooldown(now)) return
 
         if (vpnState.isActive) {
             updateNotification("Watchdog активний · VPN підключено")
             return
         }
 
-        reserveCooldown(now)
         container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
         updateNotification("VPN втрачено · надсилаю команду підключення")
     }
@@ -181,11 +180,10 @@ class AppMonitorService : Service() {
 
         vpnState.refresh()
         val now = SystemClock.elapsedRealtime()
-        if (now < cooldownUntil) {
+        if (!reserveCooldown(now)) {
             updateNotification("VPN щойно перемикався · перевірю трохи пізніше")
             return
         }
-        reserveCooldown(now)
 
         if (vpnState.isActive) {
             updateNotification("Пробудження · перезапускаю HAPP")
@@ -199,9 +197,12 @@ class AppMonitorService : Service() {
         updateNotification("Watchdog активний · команда відновлення надіслана")
     }
 
-    private fun reserveCooldown(now: Long) {
-        synchronized(this) {
+    private fun reserveCooldown(now: Long): Boolean = synchronized(this) {
+        if (now < cooldownUntil) {
+            false
+        } else {
             cooldownUntil = now + TOGGLE_COOLDOWN_MS
+            true
         }
     }
 
