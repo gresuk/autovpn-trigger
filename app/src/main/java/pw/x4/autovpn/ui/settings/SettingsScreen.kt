@@ -69,7 +69,7 @@ fun SettingsScreen(viewModel: MainViewModel, onOpenDebug: () -> Unit, modifier: 
         }
 
         Text(
-            "Версия ${BuildConfig.VERSION_NAME}",
+            "Версія ${BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(top = 8.dp),
         )
