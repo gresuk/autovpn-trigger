@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AutoVpnTrigger"
-include(":app")
+include(":app", ":trigger")
