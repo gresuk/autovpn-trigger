@@ -262,7 +262,8 @@ class AppMonitorService : Service() {
         private const val SESSION_ARMED_KEY = "session_armed"
         private const val REQ_STOP = 2
         private const val REQ_RESTART = 3
-        const val ACTION_STOP = "pw.x4.autovpn.action.STOP"\n        const val ACTION_RECONNECT = "pw.x4.autovpn.action.RECONNECT"
+        const val ACTION_STOP = "pw.x4.autovpn.action.STOP"
+        const val ACTION_RECONNECT = "pw.x4.autovpn.action.RECONNECT"
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(
