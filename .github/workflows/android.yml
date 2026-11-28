@@ -1,6 +1,6 @@
 name: Android CI
 
-# Keep only the newest build for each branch/tag.
+# Keep only the newest build for each branch/tag; publish v1.1.0 from this final build.
 concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
