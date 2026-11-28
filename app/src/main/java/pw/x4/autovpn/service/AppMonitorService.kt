@@ -31,13 +31,7 @@ import pw.x4.autovpn.domain.model.AutomationSettings
 import pw.x4.autovpn.ui.MainActivity
 import pw.x4.autovpn.util.VpnStateMonitor
 
-/**
- * Постійний VPN watchdog.
- *
- * - Після старту та кожні 15 секунд підключає HAPP, якщо VPN відсутній.
- * - Після пробудження примусово перезапускає HAPP (off -> on).
- * - Ніколи не вимикає VPN у звичайному циклі.
- */
+/** Постійний VPN watchdog із відновленням після пробудження. */
 class AppMonitorService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -62,6 +56,7 @@ class AppMonitorService : Service() {
                     lastWakeRestartAt = now
                     val settings = container.settingsRepository.settings.first()
                     if (settings.automationEnabled) {
+                        WatchdogDiagnostics.recordWake(this@AppMonitorService)
                         forceRestartAfterWake(settings)
                     }
                 }
@@ -80,6 +75,7 @@ class AppMonitorService : Service() {
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), fgsType)
         vpnState.start()
         registerWakeReceiver()
+        WatchdogDiagnostics.recordEvent(this, "Службу watchdog запущено")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -87,6 +83,7 @@ class AppMonitorService : Service() {
             ACTION_STOP -> {
                 scope.launch {
                     container.settingsRepository.setAutomationEnabled(false)
+                    WatchdogDiagnostics.recordEvent(this@AppMonitorService, "Watchdog вимкнено користувачем")
                     stopSelf()
                 }
                 return START_NOT_STICKY
@@ -97,9 +94,25 @@ class AppMonitorService : Service() {
                     if (settings.vpnPackage == null) {
                         updateNotification("Спочатку виберіть HAPP у AutoVPN")
                     } else {
+                        WatchdogDiagnostics.recordEvent(this@AppMonitorService, "Ручний перезапуск HAPP")
                         forceRestartAfterWake(settings)
                     }
                     if (settings.automationEnabled) startMonitoring() else {
+                        delay(2_000L)
+                        stopSelf()
+                    }
+                }
+                return START_STICKY
+            }
+            ACTION_CHECK_NOW -> {
+                scope.launch {
+                    val settings = container.settingsRepository.settings.first()
+                    if (settings.automationEnabled) {
+                        WatchdogDiagnostics.recordEvent(this@AppMonitorService, "Ручна перевірка VPN")
+                        ensureConnected(settings)
+                        startMonitoring()
+                    } else {
+                        updateNotification("Автоматизація вимкнена")
                         delay(2_000L)
                         stopSelf()
                     }
@@ -132,8 +145,8 @@ class AppMonitorService : Service() {
     private fun startMonitoring() {
         if (monitoringStarted) return
         monitoringStarted = true
+        WatchdogDiagnostics.recordEvent(this, "Цикл перевірки watchdog запущено")
         scope.launch {
-            // Даємо ConnectivityManager час повідомити про вже активний VPN.
             delay(2_000L)
             while (isActive) {
                 val settings = container.settingsRepository.settings.first()
@@ -147,7 +160,7 @@ class AppMonitorService : Service() {
         }
     }
 
-    /** Звичайний watchdog: тільки підключає, ніколи не перемикає активний VPN. */
+    /** Звичайний watchdog: лише підключає, ніколи не вимикає активний VPN. */
     private fun ensureConnected(settings: AutomationSettings) {
         val vpnPackage = settings.vpnPackage
         if (vpnPackage == null) {
@@ -156,6 +169,7 @@ class AppMonitorService : Service() {
         }
 
         vpnState.refresh()
+        WatchdogDiagnostics.recordCheck(this)
         val now = SystemClock.elapsedRealtime()
         if (vpnState.isActive) {
             updateNotification("Watchdog активний · VPN підключено")
@@ -164,13 +178,12 @@ class AppMonitorService : Service() {
         if (!reserveCooldown(now)) return
 
         container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
+        WatchdogDiagnostics.recordRecovery(this)
+        WatchdogDiagnostics.recordEvent(this, "VPN відсутній — надіслано команду підключення")
         updateNotification("VPN втрачено · надсилаю команду підключення")
     }
 
-    /**
-     * Після пробудження перезапускаємо тунель, навіть якщо Android досі показує VPN активним.
-     * HAPP використовує toggle broadcast: активний VPN = off, пауза, on; неактивний = on.
-     */
+    /** Після пробудження перезапускаємо тунель навіть при застарілому VPN-стані Android. */
     private suspend fun forceRestartAfterWake(settings: AutomationSettings) {
         val vpnPackage = settings.vpnPackage ?: run {
             updateNotification("Виберіть HAPP у налаштуваннях AutoVPN")
@@ -178,6 +191,7 @@ class AppMonitorService : Service() {
         }
 
         vpnState.refresh()
+        WatchdogDiagnostics.recordCheck(this)
         val now = SystemClock.elapsedRealtime()
         if (!reserveCooldown(now)) {
             updateNotification("VPN щойно перемикався · перевірю трохи пізніше")
@@ -185,28 +199,28 @@ class AppMonitorService : Service() {
         }
 
         if (vpnState.isActive) {
+            WatchdogDiagnostics.recordEvent(this, "Пробудження — примусовий перезапуск HAPP")
             updateNotification("Пробудження · перезапускаю HAPP")
             container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
             delay(FORCE_RESTART_OFF_DELAY_MS)
             container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
         } else {
+            WatchdogDiagnostics.recordEvent(this, "Пробудження — VPN втрачено, відновлюю")
             updateNotification("Пробудження · відновлюю VPN")
             container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
         }
-        updateNotification("Watchdog активний · команда відновлення надіслана")
+        WatchdogDiagnostics.recordRecovery(this)
+        updateNotification("Watchdog активний · команду відновлення надіслано")
     }
 
     private fun reserveCooldown(now: Long): Boolean = synchronized(this) {
-        if (now < cooldownUntil) {
-            false
-        } else {
+        if (now < cooldownUntil) false else {
             cooldownUntil = now + TOGGLE_COOLDOWN_MS
             true
         }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Додаткова страховка для прошивок, які зупиняють сервіс після закриття UI.
         val restart = PendingIntent.getForegroundService(
             this,
             REQ_RESTART,
@@ -224,6 +238,7 @@ class AppMonitorService : Service() {
             receiverRegistered = false
         }
         vpnState.stop()
+        WatchdogDiagnostics.recordEvent(this, "Служба watchdog зупинилася")
         scope.cancel()
         super.onDestroy()
     }
@@ -264,11 +279,7 @@ class AppMonitorService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    "Постійний VPN watchdog",
-                    NotificationManager.IMPORTANCE_LOW,
-                ),
+                NotificationChannel(CHANNEL_ID, "Постійний VPN watchdog", NotificationManager.IMPORTANCE_LOW),
             )
         }
     }
@@ -286,12 +297,10 @@ class AppMonitorService : Service() {
 
         const val ACTION_STOP = "pw.x4.autovpn.action.STOP"
         const val ACTION_RECONNECT = "pw.x4.autovpn.action.RECONNECT"
+        const val ACTION_CHECK_NOW = "pw.x4.autovpn.action.CHECK_NOW"
 
         fun start(context: Context) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, AppMonitorService::class.java),
-            )
+            ContextCompat.startForegroundService(context, Intent(context, AppMonitorService::class.java))
         }
 
         fun stop(context: Context) {

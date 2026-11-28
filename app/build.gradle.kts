@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -13,19 +12,14 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        val verName = "1.2.0"
+        val verName = "1.3.0"
         applicationId = "pw.x4.autovpn"
-        minSdk = 26          // Android 8.0+
-        targetSdk = 35       // Android 15
+        minSdk = 26
+        targetSdk = 35
         versionName = verName
-        // Монотонный versionCode из versionName: major*10000 + minor*100 + patch.
-        // Без роста versionCode система не считает APK обновлением — ломает OTA.
         versionCode = verName.split(".").let { it[0].toInt() * 10000 + it[1].toInt() * 100 + it[2].toInt() }
     }
 
-    // Подпись release-сборки ключом из GH Secrets (env). Стабильный ключ обязателен,
-    // иначе OTA-обновление не встанет поверх (несовпадение подписи). Локально, без env,
-    // signingConfig просто не создаётся — debug собирается как обычно.
     val keystoreB64 = System.getenv("ANDROID_KEYSTORE_BASE64")
     signingConfigs {
         if (!keystoreB64.isNullOrBlank()) {
@@ -41,8 +35,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            // CI distributes debug APKs, so optimize this variant too.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -76,17 +80,10 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons.extended)
+    // Icons used by the UI are included in material-icons-core transitively.
     debugImplementation(libs.androidx.ui.tooling)
 
-    // Room — список триггер-приложений (чёрный список)
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
-    // DataStore — флаги автоматизации и выбранный VPN
     implementation(libs.androidx.datastore.preferences)
-
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
