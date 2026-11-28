@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AutoVPN</string>
-    <string name="notif_channel">Мониторинг приложений</string>
-    <string name="notif_title">Автозапуск VPN активен</string>
-    <string name="notif_text">Слежу за выбранными приложениями</string>
+    <string name="notif_channel">Моніторинг застосунків</string>
+    <string name="notif_title">Автоматичне підключення VPN активне</string>
+    <string name="notif_text">Стежу за вибраними застосунками</string>
 </resources>
