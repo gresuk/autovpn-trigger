@@ -72,22 +72,22 @@ fun HomeScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
 
         if (!state.permissions.usageAccess) {
             PermissionCard(
-                text = "Нужен «Доступ к данным об использовании», чтобы определять открытое приложение.",
-                actionLabel = "Открыть настройки",
+                text = "Потрібен «Доступ до даних про використання», щоб визначати відкритий застосунок.",
+                actionLabel = "Відкрити налаштування",
                 onAction = { usageAccessLauncher.launch(PermissionUtils.usageAccessSettingsIntent()) },
             )
         }
         if (!state.permissions.notifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             PermissionCard(
-                text = "Разрешите уведомления — без них Android может убить фоновую службу.",
-                actionLabel = "Разрешить",
+                text = "Дозвольте сповіщення — інакше Android може зупинити фонову службу.",
+                actionLabel = "Дозволити",
                 onAction = { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
             )
         }
         if (!state.permissions.batteryUnrestricted) {
             PermissionCard(
-                text = "Отключите энергосбережение для приложения — иначе система душит фоновую службу.",
-                actionLabel = "Отключить",
+                text = "Вимкніть оптимізацію батареї для застосунку, щоб система не зупиняла фонову службу.",
+                actionLabel = "Вимкнути",
                 onAction = {
                     batteryLauncher.launch(PermissionUtils.requestIgnoreBatteryOptimizationsIntent(context))
                 },
@@ -105,12 +105,12 @@ fun HomeScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             value = state.searchQuery,
             onValueChange = viewModel::onSearchChange,
             singleLine = true,
-            label = { Text("Поиск приложений") },
+            label = { Text("Пошук застосунків") },
             modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp),
         )
 
         Text(
-            "Выберите приложения, при открытии которых поднимать VPN:",
+            "Виберіть застосунки, під час відкриття яких потрібно підключати VPN:",
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp),
         )
@@ -145,9 +145,9 @@ private fun MasterToggleRow(enabled: Boolean, onToggle: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Автоматизация", style = MaterialTheme.typography.titleMedium)
+            Text("Автоматизація", style = MaterialTheme.typography.titleMedium)
             Text(
-                if (enabled) "Включена — слежу за приложениями" else "Выключена",
+                if (enabled) "Увімкнена — стежу за застосунками" else "Вимкнена",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -182,13 +182,13 @@ private fun VpnServiceRow(vpnLabel: String?, onPick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text("VPN-служба", style = MaterialTheme.typography.titleMedium)
             Text(
-                vpnLabel ?: "не выбрана",
+                vpnLabel ?: "не вибрана",
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        OutlinedButton(onClick = onPick) { Text("Выбрать") }
+        OutlinedButton(onClick = onPick) { Text("Вибрати") }
     }
 }
 
@@ -212,7 +212,7 @@ private fun AppRow(app: AppInfo, checked: Boolean, onCheckedChange: (Boolean) ->
 private fun VpnPickerDialog(apps: List<AppInfo>, onSelect: (AppInfo) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Выберите VPN-приложение") },
+        title = { Text("Виберіть VPN-застосунок") },
         text = {
             LazyColumn {
                 items(apps, key = { it.packageName }) { app ->
@@ -223,6 +223,6 @@ private fun VpnPickerDialog(apps: List<AppInfo>, onSelect: (AppInfo) -> Unit, on
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати") } },
     )
 }
