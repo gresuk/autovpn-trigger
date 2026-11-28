@@ -66,6 +66,7 @@ class AppMonitorService : Service() {
             // «Стоп» из уведомления — выключаем автоматизацию и гасим службу.
             scope.launch {
                 container.settingsRepository.setAutomationEnabled(false)
+                sessionArmed = false
                 stopSelf()
             }
             return START_NOT_STICKY
@@ -79,6 +80,7 @@ class AppMonitorService : Service() {
             while (isActive) {
                 val settings = container.settingsRepository.settings.first()
                 if (!settings.automationEnabled) {
+                    sessionArmed = false
                     stopSelf()
                     break
                 }
@@ -90,7 +92,9 @@ class AppMonitorService : Service() {
 
     private suspend fun evaluate(settings: AutomationSettings) {
         val vpnPackage = settings.vpnPackage ?: return
-        val current = container.foregroundAppDetector.currentForegroundPackage() ?: return
+        // A fresh foreground event may be unavailable immediately after deep sleep.
+        // Keep evaluating the saved session even when the current package is unknown.
+        val current = container.foregroundAppDetector.currentForegroundPackage()
         val now = SystemClock.elapsedRealtime()
         if (now < cooldownUntil) return // после тумбла ждём, пока VPN переключится
 
@@ -99,12 +103,12 @@ class AppMonitorService : Service() {
 
         // A selected app arms the session. Afterwards VPN stays on in every app.
         // When Android drops the tunnel during sleep, this retries after wake.
-        if (container.triggerRepository.isTriggerApp(current)) {
+        if (current != null && container.triggerRepository.isTriggerApp(current)) {
             sessionArmed = true
         }
 
         val action = when {
-            isNeutral(current, vpnPackage) -> VpnAction.NONE
+            current != null && isNeutral(current, vpnPackage) -> VpnAction.NONE
             sessionArmed && !vpnOn -> VpnAction.TURN_ON
             else -> VpnAction.NONE
         }
@@ -206,6 +210,8 @@ class AppMonitorService : Service() {
         private const val TOGGLE_COOLDOWN_MS = 8_000L
         private const val RESTART_DELAY_MS = 2_000L
         private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
+        private const val SESSION_PREFS = "autovpn_session"
+        private const val SESSION_ARMED_KEY = "session_armed"
         private const val REQ_STOP = 2
         private const val REQ_RESTART = 3
         const val ACTION_STOP = "pw.x4.autovpn.action.STOP"
