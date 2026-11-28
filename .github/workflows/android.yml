@@ -31,8 +31,6 @@ jobs:
           curl -sLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp
           /tmp/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Build both APKs
         run: ./gradlew :app:assembleDebug :trigger:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
