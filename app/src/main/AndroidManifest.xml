@@ -56,6 +56,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Transparent entry point for the companion launcher. -->
+        <activity
+            android:name=".service.ReconnectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Ядро автоматизации. exported=false — стартуем только изнутри приложения. -->
         <service
             android:name=".service.AppMonitorService"
@@ -65,16 +73,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="foreground_app_monitor_for_vpn_automation" />
         </service>
-
-        <!-- Public explicit receiver for the companion launcher app. -->
-        <receiver
-            android:name=".service.ReconnectReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="pw.x4.autovpn.action.RECONNECT" />
-            </intent-filter>
-        </receiver>
 
         <!-- Плитка быстрых настроек: пауза/возобновление автоматизации из шторки. -->
         <service
