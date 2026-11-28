@@ -70,6 +70,7 @@ jobs:
             --title "AutoVPN ${GITHUB_REF_NAME} — українська версія" \
             --notes "Український інтерфейс AutoVPN та окремий застосунок-компаньйон VPN Підключити для відновлення HAPP після пробудження магнітоли. Обидва APK зібрані як debug-збірки для ручного встановлення. Для оновлення з іншої debug-збірки може знадобитися видалити попередню версію."
 
+  # Create the first public release from the final main-branch build.
   publish_v1_1_0:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish AutoVPN v1.1.0' }}
     needs: build
