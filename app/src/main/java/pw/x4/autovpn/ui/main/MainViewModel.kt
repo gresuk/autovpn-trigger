@@ -16,7 +16,6 @@ import pw.x4.autovpn.domain.model.AppInfo
 import pw.x4.autovpn.service.AppMonitorService
 import pw.x4.autovpn.util.PermissionUtils
 
-/** Состояние процесса проверки/установки обновления. */
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
@@ -29,25 +28,16 @@ sealed interface UpdateState {
 class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val container = (app as AutoVpnApp).container
-
-    private val searchQuery = MutableStateFlow("")
     private val installedApps = MutableStateFlow<List<AppInfo>>(emptyList())
     private val permissionState = MutableStateFlow(PermissionState())
 
     val uiState: StateFlow<MainUiState> = combine(
         installedApps,
-        searchQuery,
-        container.triggerRepository.triggerPackages,
         container.settingsRepository.settings,
         permissionState,
-    ) { apps, query, triggers, settings, permissions ->
+    ) { apps, settings, permissions ->
         MainUiState(
-            apps = apps.filter {
-                it.label.contains(query, ignoreCase = true) ||
-                    it.packageName.contains(query, ignoreCase = true)
-            },
-            triggerPackages = triggers,
-            searchQuery = query,
+            apps = apps,
             settings = settings,
             vpnAppLabel = apps.firstOrNull { it.packageName == settings.vpnPackage }?.label,
             permissions = permissions,
@@ -69,18 +59,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshPermissions() {
         permissionState.value = PermissionState(
-            usageAccess = PermissionUtils.hasUsageAccess(getApplication()),
+            usageAccess = true,
             notifications = PermissionUtils.hasNotificationPermission(getApplication()),
             batteryUnrestricted = PermissionUtils.isIgnoringBatteryOptimizations(getApplication()),
         )
-    }
-
-    fun onSearchChange(query: String) {
-        searchQuery.value = query
-    }
-
-    fun toggleTrigger(packageName: String, enabled: Boolean) = viewModelScope.launch {
-        container.triggerRepository.setTrigger(packageName, enabled)
     }
 
     fun selectVpn(packageName: String) = viewModelScope.launch {
@@ -99,8 +81,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setRespectManualVpn(enabled: Boolean) = viewModelScope.launch {
         container.settingsRepository.setRespectManualVpn(enabled)
     }
-
-    // ── Обновления ──────────────────────────────────────────────────────────
 
     private fun maybeAutoCheckUpdate() = viewModelScope.launch {
         if (container.settingsRepository.settings.first().autoUpdateEnabled) checkForUpdate()
