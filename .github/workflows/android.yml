@@ -9,7 +9,6 @@ on:
 
 jobs:
   build:
-    # debug-сборка для валидации на push/PR (не на тегах — там релиз ниже)
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
@@ -27,25 +26,21 @@ jobs:
           /tmp/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Build both APKs
+        run: ./gradlew :app:assembleDebug :trigger:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: autovpn-debug-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            trigger/build/outputs/apk/debug/trigger-debug.apk
           if-no-files-found: error
 
   release:
-    # подписанный release-APK + GitHub Release по тегу vX.Y.Z
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
@@ -59,11 +54,18 @@ jobs:
           curl -sLo /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
           unzip -q /tmp/gradle.zip -d /tmp
           /tmp/gradle-8.11.1/bin/gradle wrapper --gradle-version 8.11.1
-      - name: Build signed release APK
-        run: ./gradlew assembleRelease --stacktrace
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk autovpn-${{ github.ref_name }}.apk
-      - name: Create GitHub Release
+      - name: Build installable APKs
+        run: ./gradlew :app:assembleDebug :trigger:assembleDebug --stacktrace
+      - name: Prepare release files
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk AutoVPN-${GITHUB_REF_NAME}.apk
+          cp trigger/build/outputs/apk/debug/trigger-debug.apk VPN-Trigger-${GITHUB_REF_NAME}.apk
+      - name: Publish GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${{ github.ref_name }}" "autovpn-${{ github.ref_name }}.apk" --title "${{ github.ref_name }}" --generate-notes
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            "AutoVPN-${GITHUB_REF_NAME}.apk" \
+            "VPN-Trigger-${GITHUB_REF_NAME}.apk" \
+            --title "AutoVPN ${GITHUB_REF_NAME} — українська версія" \
+            --notes "Український інтерфейс AutoVPN та окремий застосунок-компаньйон VPN Підключити для відновлення HAPP після пробудження магнітоли. Обидва APK зібрані як debug-збірки для ручного встановлення. Для оновлення з іншої debug-збірки може знадобитися видалити попередню версію."
