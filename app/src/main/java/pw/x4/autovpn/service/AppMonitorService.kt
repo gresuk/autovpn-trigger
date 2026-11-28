@@ -157,12 +157,11 @@ class AppMonitorService : Service() {
 
         vpnState.refresh()
         val now = SystemClock.elapsedRealtime()
-        if (!reserveCooldown(now)) return
-
         if (vpnState.isActive) {
             updateNotification("Watchdog активний · VPN підключено")
             return
         }
+        if (!reserveCooldown(now)) return
 
         container.broadcastVpnTrigger.sendToggle(vpnPackage, settings.toggleAction)
         updateNotification("VPN втрачено · надсилаю команду підключення")
