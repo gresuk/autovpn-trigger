@@ -162,8 +162,18 @@ class AppMonitorService : Service() {
     }
 
     private suspend fun sendToggle(vpnPackage: String, toggleAction: String, now: Long) {
+        // The helper app and foreground monitor may request reconnect at the same time.
+        // Reserve the toggle cooldown atomically so HAPP's inverse switch is sent only once.
+        val allowed = synchronized(this) {
+            if (now < cooldownUntil) {
+                false
+            } else {
+                cooldownUntil = now + TOGGLE_COOLDOWN_MS
+                true
+            }
+        }
+        if (!allowed) return
         container.broadcastVpnTrigger.sendToggle(vpnPackage, toggleAction)
-        cooldownUntil = now + TOGGLE_COOLDOWN_MS
         toast("VPN: надсилаю команду")
     }
 
