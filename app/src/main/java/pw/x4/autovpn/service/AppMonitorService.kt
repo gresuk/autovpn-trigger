@@ -155,6 +155,7 @@ class AppMonitorService : Service() {
             return
         }
 
+        vpnState.refresh()
         val now = SystemClock.elapsedRealtime()
         if (now < cooldownUntil) return
 
@@ -178,6 +179,7 @@ class AppMonitorService : Service() {
             return
         }
 
+        vpnState.refresh()
         val now = SystemClock.elapsedRealtime()
         if (now < cooldownUntil) {
             updateNotification("VPN щойно перемикався · перевірю трохи пізніше")
