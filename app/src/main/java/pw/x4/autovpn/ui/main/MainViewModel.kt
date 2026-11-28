@@ -59,7 +59,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshPermissions() {
         permissionState.value = PermissionState(
-            usageAccess = true,
             notifications = PermissionUtils.hasNotificationPermission(getApplication()),
             batteryUnrestricted = PermissionUtils.isIgnoringBatteryOptimizations(getApplication()),
         )
