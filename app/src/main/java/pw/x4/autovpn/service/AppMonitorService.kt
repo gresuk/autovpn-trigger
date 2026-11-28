@@ -224,6 +224,8 @@ class AppMonitorService : Service() {
         }
 
         fun stop(context: Context) {
+            context.getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(SESSION_ARMED_KEY, false).apply()
             context.stopService(Intent(context, AppMonitorService::class.java))
         }
     }
